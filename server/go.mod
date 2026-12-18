@@ -3,6 +3,7 @@ module server
 go 1.25.7
 
 replace (
+	github.com/anacrolix/dms v1.7.2 => github.com/simonovAlexey/dms v0.0.0-20261218075235-3d3887aaed88
 	github.com/anacrolix/torrent v1.59.1 => github.com/tsynik/torrent v1.2.34
 	github.com/anacrolix/upnp v0.1.4 => github.com/tsynik/upnp v0.1.5
 )

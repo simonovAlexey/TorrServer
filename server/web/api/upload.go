@@ -4,6 +4,7 @@ import (
 	"mime/multipart"
 	"net/http"
 
+	"server/dlna"
 	"server/log"
 	set "server/settings"
 	"server/torr"
@@ -106,6 +107,7 @@ func torrentUpload(c *gin.Context) {
 
 			if save {
 				torr.SaveTorrentToDB(t)
+				dlna.CatalogChanged()
 			}
 		}(tor)
 

@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/anacrolix/dms/dlna/dms"
@@ -21,9 +22,23 @@ import (
 	"server/web/pages/template"
 )
 
-var dmsServer *dms.Server
+var (
+	lifecycle sync.Mutex
+	dmsServer *dms.Server
+)
+
+// CatalogChanged is safe to call from an upload goroutine while DLNA is disabled or restarting.
+func CatalogChanged() {
+	lifecycle.Lock()
+	defer lifecycle.Unlock()
+	if dmsServer != nil {
+		dmsServer.CatalogChanged()
+	}
+}
 
 func Start() {
+	lifecycle.Lock()
+	defer lifecycle.Unlock()
 	logger := log.Default.WithNames("dlna")
 	dmsServer = &dms.Server{
 		Logger: logger.WithNames("dms", "server"),
@@ -112,18 +127,20 @@ func Start() {
 		}
 		os.Exit(1)
 	}
-	go func() {
-		if err := dmsServer.Run(); err != nil {
+	go func(srv *dms.Server) {
+		if err := srv.Run(); err != nil {
 			logger.Levelf(log.Error, "%v", err)
 			if settings.Embedded {
 				return
 			}
 			os.Exit(1)
 		}
-	}()
+	}(dmsServer)
 }
 
 func Stop() {
+	lifecycle.Lock()
+	defer lifecycle.Unlock()
 	if dmsServer != nil {
 		dmsServer.Close()
 		dmsServer = nil
